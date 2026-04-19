@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid GA-PSO · Feature Selector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    /* ═══════════════════════════════════════════════════════════
+       CSS VARIABLES & RESET
+    ═══════════════════════════════════════════════════════════ */
+    :root {
+      --bg:        #0D1117;
+      --panel:     #161B22;
+      --border:    #21262D;
+      --text:      #C9D1D9;
+      --muted:     #6E7681;
+      --accent-ga:   #4FC3F7;
+      --accent-pso:  #FFB74D;
+      --accent-hyb:  #81C784;
+      --accent-pink: #F06292;
+      --success:   #3FB950;
+      --error:     #F85149;
+      --radius:    8px;
+      --font-mono: 'Space Mono', monospace;
+      --font-body: 'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      min-height: 100vh;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       LAYOUT
+    ═══════════════════════════════════════════════════════════ */
+    .app-wrapper {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .app-header {
+      grid-column: 1 / -1;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--bg);
+      background: linear-gradient(135deg, var(--accent-ga), var(--accent-hyb));
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+
+    .header-title {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: .5px;
+    }
+
+    .header-sub {
+      color: var(--muted);
+      font-size: 12px;
+      margin-left: auto;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 20px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ── Main content ── */
+    .main-content {
+      padding: 24px 28px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       SIDEBAR FORM COMPONENTS
+    ═══════════════════════════════════════════════════════════ */
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      margin-top: 10px;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13px;
+      padding: 7px 10px;
+      transition: border-color .2s;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-hyb);
+    }
+
+    /* Radio tabs for data source */
+    .tab-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 7px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      font-family: var(--font-body);
+      cursor: pointer;
+      text-align: center;
+      transition: all .2s;
+    }
+    .tab-btn.active {
+      border-color: var(--accent-hyb);
+      color: var(--accent-hyb);
+      background: rgba(129,199,132,.08);
+    }
+
+    /* Checkboxes for method selection */
+    .method-checks {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .method-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .method-check input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent-hyb);
+      cursor: pointer;
+    }
+
+    .method-check span {
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .dot-ga  { color: var(--accent-ga); }
+    .dot-pso { color: var(--accent-pso); }
+    .dot-hyb { color: var(--accent-hyb); }
+
+    /* File upload zone */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+    .upload-zone:hover { border-color: var(--accent-ga); }
+    .upload-zone input[type="file"] { display: none; }
+    .upload-zone .upload-icon { font-size: 24px; margin-bottom: 6px; }
+    .upload-zone .upload-text { font-size: 11px; color: var(--muted); }
+    .upload-zone .file-name { font-size: 11px; color: var(--accent-hyb); margin-top: 4px; }
+
+    /* Run button */
+    .run-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent-ga), var(--accent-hyb));
+      color: #0D1117;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .run-btn:hover   { opacity: .9; }
+    .run-btn:active  { transform: scale(.98); }
+    .run-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ═══════════════════════════════════════════════════════════
+       MAIN CONTENT PANELS
+    ═══════════════════════════════════════════════════════════ */
+    .placeholder-msg {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 300px;
+      color: var(--muted);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      text-align: center;
+      gap: 8px;
+    }
+    .placeholder-msg .big-icon { font-size: 48px; }
+    .placeholder-msg p { font-size: 13px; }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-card .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      margin-bottom: 6px;
+    }
+
+    .stat-card .stat-value {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .stat-card .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Feature tags */
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .tag {
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .tag-selected { background: rgba(129,199,132,.15); color: var(--accent-hyb); border: 1px solid rgba(129,199,132,.3); }
+    .tag-removed  { background: rgba(240,98,146,.10);  color: var(--accent-pink); border: 1px solid rgba(240,98,146,.25); }
+
+    /* Method result tabs */
+    .result-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+      margin-bottom: 16px;
+    }
+
+    .result-tab {
+      padding: 8px 14px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      transition: all .2s;
+    }
+
+    .result-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--accent-hyb);
+    }
+
+    .result-panel { display: none; }
+    .result-panel.active { display: block; }
+
+    /* Plots */
+    .plot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 16px;
+    }
+
+    .plot-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .plot-card h3 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .plot-card img { width: 100%; border-radius: 4px; }
+
+    /* Dataset preview table */
+    .preview-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius);
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .preview-table th {
+      background: var(--border);
+      color: var(--muted);
+      padding: 6px 10px;
+      text-align: left;
+      font-family: var(--font-mono);
+      letter-spacing: .5px;
+      position: sticky;
+      top: 0;
+    }
+
+    .preview-table td {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .preview-table tr:hover td { background: var(--border); }
+
+    /* Loading overlay */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(13,17,23,.85);
+      z-index: 999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+    .loading-overlay.visible { display: flex; }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent-hyb);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* Alert */
+    .alert {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      border-left: 3px solid;
+    }
+    .alert-error   { background: rgba(248,81,73,.1); border-color: var(--error); color: var(--error); }
+    .alert-success { background: rgba(63,185,80,.1); border-color: var(--success); color: var(--success); }
+
+    /* Section heading */
+    .section-heading {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Collapsible param rows */
+    details summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    details summary::before { content: "▶"; font-size: 8px; transition: transform .2s; }
+    details[open] summary::before { transform: rotate(90deg); }
+    details .inner { margin-top: 8px; }
+
+    /* Responsive */
+    @media (max-width: 780px) {
+      .app-wrapper { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .main-content { padding: 16px; }
+      .plot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Running optimization…</div>
+</div>
+
+<div class="app-wrapper">
+
+  <!-- ═══════════════════ HEADER ═══════════════════ -->
+  <header class="app-header">
+    <span class="logo-badge">GA · PSO</span>
+    <span class="header-title">Hybrid Feature Selector</span>
+    <span class="header-sub">Genetic Algorithm + Particle Swarm Optimization</span>
+  </header>
+
+  <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+  <aside class="sidebar">
+
+    <!-- Data source -->
+    <div>
+      <div class="section-label">Data Source</div>
+      <div class="tab-group">
+        <div class="tab-btn active" id="tabBuiltin" onclick="switchTab('builtin')">Built-in</div>
+        <div class="tab-btn" id="tabUpload" onclick="switchTab('upload')">Upload CSV</div>
+      </div>
+
+      <div id="builtinPane" class="card" style="margin-top:10px">
+        <label>Dataset</label>
+        <select id="datasetName">
+          {% for ds in datasets %}
+          <option value="{{ ds }}">{{ ds }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="uploadPane" class="card" style="margin-top:10px;display:none">
+        <div class="upload-zone" onclick="document.getElementById('csvFile').click()">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text">Click to upload CSV</div>
+          <div class="file-name" id="fileName">No file chosen</div>
+          <input type="file" id="csvFile" accept=".csv" onchange="onFileChange(this)">
+        </div>
+        <label>Target Column <span style="font-size:10px">(leave blank = last col)</span></label>
+        <input type="text" id="targetColumn" placeholder="e.g. class">
+      </div>
+    </div>
+
+    <!-- Methods -->
+    <div>
+      <div class="section-label">Optimization Methods</div>
+      <div class="card">
+        <div class="method-checks">
+          <label class="method-check">
+            <input type="checkbox" id="chkGA" value="GA">
+            <span><span class="dot-ga">●</span> Genetic Algorithm (GA)</span>
+          </label>
+          <label class="method-check">
+            <input type="checkbox" id="chkPSO" value="PSO">
+            <span><span class="dot-pso">●</span> Particle Swarm (PSO)</span>
+          </label>
+          <label class="method-check">
+            <input type="checkbox" id="chkHybrid" value="Hybrid GA-PSO" checked>
+            <span><span class="dot-hyb">●</span> Hybrid GA-PSO</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Core params -->
+    <div>
+      <div class="section-label">Core Parameters</div>
+      <div class="card">
+        <label>Classifier</label>
+        <select id="classifier">
+          <option value="logistic">Logistic Regression</option>
+          <option value="svm">SVM (RBF kernel)</option>
+        </select>
+
+        <label>Population Size</label>
+        <input type="number" id="popSize" value="20" min="5" max="200">
+
+        <label>Iterations / Generations</label>
+        <input type="number" id="nGenerations" value="30" min="5" max="200">
+
+        <label>Alpha (accuracy weight)</label>
+        <input type="number" id="alpha" value="0.9" min="0" max="1" step="0.05">
+      </div>
+    </div>
+
+    <!-- Advanced params -->
+    <div>
+      <div class="section-label">Advanced Parameters</div>
+      <div class="card">
+        <details>
+          <summary>GA settings</summary>
+          <div class="inner">
+            <label>Mutation Rate</label>
+            <input type="number" id="mutationRate" value="0.01" min="0" max="0.5" step="0.005">
+          </div>
+        </details>
+        <details style="margin-top:10px">
+          <summary>PSO settings</summary>
+          <div class="inner">
+            <label>Inertia weight (w)</label>
+            <input type="number" id="w" value="0.7" min="0" max="1" step="0.05">
+            <label>Cognitive coeff (c1)</label>
+            <input type="number" id="c1" value="1.5" min="0" max="4" step="0.1">
+            <label>Social coeff (c2)</label>
+            <input type="number" id="c2" value="1.5" min="0" max="4" step="0.1">
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <button class="run-btn" id="runBtn" onclick="runOptimization()">▶ Run Optimization</button>
+
+  </aside>
+
+  <!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+  <main class="main-content" id="mainContent">
+
+    <!-- Placeholder -->
+    <div class="placeholder-msg" id="placeholder">
+      <div class="big-icon">⚙️</div>
+      <p>Configure parameters on the left and click <strong>Run Optimization</strong>.</p>
+      <p style="font-size:11px;margin-top:4px">Supports GA, PSO, and Hybrid GA-PSO comparison.</p>
+    </div>
+
+    <!-- Results (hidden until run) -->
+    <div id="resultsArea" style="display:none; display:flex; flex-direction:column; gap:24px;">
+
+      <!-- Alert -->
+      <div id="alertBox" style="display:none"></div>
+
+      <!-- Dataset preview -->
+      <div>
+        <div class="section-heading">Dataset Preview</div>
+        <div class="preview-wrap" id="datasetPreview" style="margin-top:12px"></div>
+        <div id="datasetMeta" style="margin-top:8px; font-size:11px; color:var(--muted)"></div>
+      </div>
+
+      <!-- Per-method result tabs -->
+      <div>
+        <div class="section-heading" style="margin-bottom:14px">Results by Method</div>
+        <div class="result-tabs" id="resultTabs"></div>
+        <div id="resultPanels"></div>
+      </div>
+
+      <!-- Plots -->
+      <div>
+        <div class="section-heading" style="margin-bottom:14px">Visualizations</div>
+        <div class="plot-grid" id="plotGrid"></div>
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<script>
+  /* ═══════════════════════════════════════════════
+     Tab switching (built-in vs upload)
+  ═══════════════════════════════════════════════ */
+  let dataSource = 'builtin';
+
+  function switchTab(src) {
+    dataSource = src;
+    document.getElementById('tabBuiltin').classList.toggle('active', src === 'builtin');
+    document.getElementById('tabUpload').classList.toggle('active', src === 'upload');
+    document.getElementById('builtinPane').style.display = src === 'builtin' ? 'block' : 'none';
+    document.getElementById('uploadPane').style.display  = src === 'upload'  ? 'block' : 'none';
+  }
+
+  function onFileChange(input) {
+    const name = input.files[0]?.name || 'No file chosen';
+    document.getElementById('fileName').textContent = name;
+  }
+
+  /* ═══════════════════════════════════════════════
+     Main run function
+  ═══════════════════════════════════════════════ */
+  async function runOptimization() {
+    const methods = ['GA','PSO','Hybrid GA-PSO'].filter(m => {
+      const map = { 'GA': 'chkGA', 'PSO': 'chkPSO', 'Hybrid GA-PSO': 'chkHybrid' };
+      return document.getElementById(map[m]).checked;
+    });
+
+    if (methods.length === 0) {
+      showAlert('Please select at least one optimization method.', 'error');
+      return;
+    }
+
+    setLoading(true);
+
+    const fd = new FormData();
+    fd.append('data_source',   dataSource);
+    fd.append('dataset_name',  document.getElementById('datasetName').value);
+    fd.append('target_column', document.getElementById('targetColumn').value);
+    fd.append('pop_size',      document.getElementById('popSize').value);
+    fd.append('n_generations', document.getElementById('nGenerations').value);
+    fd.append('alpha',         document.getElementById('alpha').value);
+    fd.append('mutation_rate', document.getElementById('mutationRate').value);
+    fd.append('w',             document.getElementById('w').value);
+    fd.append('c1',            document.getElementById('c1').value);
+    fd.append('c2',            document.getElementById('c2').value);
+    fd.append('classifier',    document.getElementById('classifier').value);
+    fd.append('methods',       JSON.stringify(methods));
+
+    if (dataSource === 'upload') {
+      const file = document.getElementById('csvFile').files[0];
+      if (!file) { setLoading(false); showAlert('Please upload a CSV file.', 'error'); return; }
+      fd.append('file', file);
+    }
+
+    try {
+      const res = await fetch('/run', { method: 'POST', body: fd });
+      const data = await res.json();
+      setLoading(false);
+
+      if (!res.ok || data.error) {
+        showAlert(data.error || 'Unknown error.', 'error');
+        return;
+      }
+
+      renderResults(data);
+
+    } catch (err) {
+      setLoading(false);
+      showAlert('Network error: ' + err.message, 'error');
+    }
+  }
+
+  /* ═══════════════════════════════════════════════
+     Render results
+  ═══════════════════════════════════════════════ */
+  function renderResults(data) {
+    document.getElementById('placeholder').style.display = 'none';
+    const area = document.getElementById('resultsArea');
+    area.style.display = 'flex';
+
+    // Dataset preview
+    document.getElementById('datasetPreview').innerHTML = data.df_preview;
+    document.getElementById('datasetMeta').textContent =
+      `${data.n_samples} samples · ${data.n_features} features`;
+
+    // Tabs
+    const tabsEl   = document.getElementById('resultTabs');
+    const panelsEl = document.getElementById('resultPanels');
+    tabsEl.innerHTML   = '';
+    panelsEl.innerHTML = '';
+
+    data.summaries.forEach((s, i) => {
+      const isActive = i === 0;
+      const dotColor = { 'GA': 'var(--accent-ga)', 'PSO': 'var(--accent-pso)', 'Hybrid GA-PSO': 'var(--accent-hyb)' }[s.method] || '#fff';
+
+      // Tab
+      const tab = document.createElement('div');
+      tab.className = 'result-tab' + (isActive ? ' active' : '');
+      tab.innerHTML = `<span style="color:${dotColor}">●</span> ${s.method}`;
+      tab.onclick = () => activateTab(i);
+      tabsEl.appendChild(tab);
+
+      // Panel
+      const panel = document.createElement('div');
+      panel.className = 'result-panel' + (isActive ? ' active' : '');
+      panel.id = 'panel-' + i;
+      panel.innerHTML = buildPanel(s);
+      panelsEl.appendChild(panel);
+    });
+
+    // Plots
+    const plotGrid = document.getElementById('plotGrid');
+    plotGrid.innerHTML = '';
+    const plotMeta = {
+      fitness_history:      'Fitness Convergence',
+      feature_summary:      'Feature Selection Summary',
+      accuracy_history:     'Accuracy Improvement',
+      accuracy_comparison:  'Accuracy Comparison',
+    };
+    Object.entries(data.plots).forEach(([key, b64]) => {
+      const card = document.createElement('div');
+      card.className = 'plot-card';
+      card.innerHTML = `<h3>${plotMeta[key] || key}</h3><img src="${b64}" alt="${key}">`;
+      plotGrid.appendChild(card);
+    });
+
+    area.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function buildPanel(s) {
+    const selTags = s.selected_features.map(f =>
+      `<span class="tag tag-selected">${f}</span>`).join('');
+    const remTags = s.removed_features.map(f =>
+      `<span class="tag tag-removed">${f}</span>`).join('');
+
+    return `
+      <div class="stats-grid" style="margin-bottom:16px">
+        <div class="stat-card">
+          <div class="stat-label">Best Fitness</div>
+          <div class="stat-value" style="color:var(--accent-hyb)">${s.best_fitness}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-value" style="color:var(--accent-ga)">${s.best_accuracy}%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Features Selected</div>
+          <div class="stat-value">${s.n_selected}</div>
+          <div class="stat-sub">of ${s.n_total_features} total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Reduction</div>
+          <div class="stat-value" style="color:var(--accent-pink)">${s.reduction_pct}%</div>
+          <div class="stat-sub">${s.n_removed} features dropped</div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="section-label" style="margin-bottom:6px">✅ Selected Features (${s.n_selected})</div>
+        <div class="tag-cloud">${selTags || '<span style="color:var(--muted);font-size:11px">None selected</span>'}</div>
+      </div>
+      <div>
+        <div class="section-label" style="margin-bottom:6px">❌ Removed Features (${s.n_removed})</div>
+        <div class="tag-cloud">${remTags || '<span style="color:var(--muted);font-size:11px">None removed</span>'}</div>
+      </div>
+    `;
+  }
+
+  function activateTab(idx) {
+    document.querySelectorAll('.result-tab').forEach((t, i) =>
+      t.classList.toggle('active', i === idx));
+    document.querySelectorAll('.result-panel').forEach((p, i) =>
+      p.classList.toggle('active', i === idx));
+  }
+
+  /* ═══════════════════════════════════════════════
+     Helpers
+  ═══════════════════════════════════════════════ */
+  function setLoading(on) {
+    document.getElementById('loadingOverlay').classList.toggle('visible', on);
+    document.getElementById('runBtn').disabled = on;
+    if (on) {
+      const msgs = [
+        'Initialising population…',
+        'Running GA exploration…',
+        'Switching to PSO refinement…',
+        'Evaluating fitness scores…',
+        'Almost done…',
+      ];
+      let i = 0;
+      window._loadTimer = setInterval(() => {
+        document.getElementById('loadingText').textContent = msgs[i % msgs.length];
+        i++;
+      }, 1800);
+    } else {
+      clearInterval(window._loadTimer);
+    }
+  }
+
+  function showAlert(msg, type) {
+    const box = document.getElementById('alertBox');
+    box.className = `alert alert-${type}`;
+    box.textContent = msg;
+    box.style.display = 'block';
+    document.getElementById('resultsArea').style.display = 'flex';
+    document.getElementById('placeholder').style.display = 'none';
+  }
+</script>
+</body>
+</html>
